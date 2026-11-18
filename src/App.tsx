@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AuthProvider } from './lib/AuthContext';
+import { AuthProvider, useAuth } from './lib/AuthContext';
 import { LanguageProvider } from './lib/LanguageContext';
 import { ThemeProvider } from './lib/ThemeContext';
 
@@ -33,26 +33,36 @@ import SettingsAdmin from './pages/admin/SettingsAdmin';
 function RoutePersistence() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAdmin, loading } = useAuth();
   const isInitialMount = useRef(true);
 
   useEffect(() => {
+    if (loading) return;
     const fullPath = location.pathname + location.search;
+    const isAdminRoute =
+      location.pathname.startsWith('/admin') && location.pathname !== '/admin/login';
 
     if (isInitialMount.current) {
       isInitialMount.current = false;
       const savedRoute = sessionStorage.getItem('last_spa_route');
       if (location.pathname === '/' && savedRoute && savedRoute !== '/') {
-        navigate(savedRoute, { replace: true });
-        return;
+        const savedIsAdmin =
+          savedRoute.startsWith('/admin') && !savedRoute.startsWith('/admin/login');
+        if (!savedIsAdmin || (user && isAdmin)) {
+          navigate(savedRoute, { replace: true });
+          return;
+        } else {
+          sessionStorage.removeItem('last_spa_route');
+        }
       }
     }
 
     if (location.pathname === '/') {
       sessionStorage.removeItem('last_spa_route');
-    } else {
+    } else if (!isAdminRoute || (user && isAdmin)) {
       sessionStorage.setItem('last_spa_route', fullPath);
     }
-  }, [location.pathname, location.search, navigate]);
+  }, [location.pathname, location.search, navigate, user, isAdmin, loading]);
 
   return null;
 }
@@ -75,7 +85,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
 
-              {/* Admin Auth Route */}
+              {/* Admin Auth Route (Accessible via direct URL /admin/login) */}
               <Route path="/admin/login" element={<Login />} />
 
               {/* Admin Protected Routes */}
@@ -180,6 +190,14 @@ export default function App() {
                 element={
                   <RequireAdmin>
                     <SettingsAdmin />
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path="/admin/*"
+                element={
+                  <RequireAdmin>
+                    <Navigate to="/admin" replace />
                   </RequireAdmin>
                 }
               />

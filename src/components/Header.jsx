@@ -132,14 +132,16 @@ export default function Header() {
             <Search className="h-4 w-4" />
           </button>
 
-          {/* Admin Pill Button with Blue-to-Emerald Gradient */}
-          <Link
-            to={isAdmin || user ? '/admin' : '/admin/login'}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1d63ed] via-[#1595d6] to-[#2eb886] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:brightness-110"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            {t('nav_admin')}
-          </Link>
+          {/* Admin Pill Button — visible only to authenticated administrators */}
+          {user && isAdmin && (
+            <Link
+              to="/admin"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1d63ed] via-[#1595d6] to-[#2eb886] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:brightness-110"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {t('nav_admin')}
+            </Link>
+          )}
 
           {/* Mobile Menu Hamburger */}
           <button
@@ -209,13 +211,15 @@ export default function Header() {
             );
           })}
 
-          <Link
-            to={isAdmin || user ? '/admin' : '/admin/login'}
-            className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#1d63ed] via-[#1595d6] to-[#2eb886] px-3 py-2.5 text-base font-bold text-white"
-          >
-            <ShieldCheck className="h-5 w-5" />
-            {t('nav_admin_portal')}
-          </Link>
+          {user && isAdmin && (
+            <Link
+              to="/admin"
+              className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#1d63ed] via-[#1595d6] to-[#2eb886] px-3 py-2.5 text-base font-bold text-white"
+            >
+              <ShieldCheck className="h-5 w-5" />
+              {t('nav_admin_portal')}
+            </Link>
+          )}
         </div>
       )}
     </header>

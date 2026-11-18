@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar, Clock, Eye, ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import Layout from '../components/Layout';
+import { useAuth } from '../lib/AuthContext';
 import { useLanguage } from '../lib/LanguageContext';
 import { getPosts } from '../lib/api';
 
 export default function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
+  const { user, isAdmin } = useAuth();
   const { t } = useLanguage();
 
   const [posts, setPosts] = useState([]);
@@ -198,16 +200,18 @@ export default function Home() {
               <h3 className="text-lg font-bold text-[#111318] dark:text-white">
                 {t('no_articles_title')}
               </h3>
-              <p className="mt-2 text-sm text-[#2c313c] dark:text-neutral-400">
-                {t('no_articles_prefix')}{' '}
-                <Link
-                  to="/admin"
-                  className="inline-block rounded-md bg-gradient-to-r from-[#4f9cf9] via-[#5fd3bc] to-[#e69d45] px-2 py-0.5 font-semibold text-[#111318] transition hover:brightness-105"
-                >
-                  {t('admin_dashboard')}
-                </Link>{' '}
-                {t('no_articles_suffix')}
-              </p>
+              {user && isAdmin && (
+                <p className="mt-2 text-sm text-[#2c313c] dark:text-neutral-400">
+                  {t('no_articles_prefix')}{' '}
+                  <Link
+                    to="/admin"
+                    className="inline-block rounded-md bg-gradient-to-r from-[#4f9cf9] via-[#5fd3bc] to-[#e69d45] px-2 py-0.5 font-semibold text-[#111318] transition hover:brightness-105"
+                  >
+                    {t('admin_dashboard')}
+                  </Link>{' '}
+                  {t('no_articles_suffix')}
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-6">

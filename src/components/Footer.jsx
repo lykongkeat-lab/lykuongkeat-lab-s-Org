@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Terminal, Github, Send, Facebook, Twitter, Mail, Shield } from 'lucide-react';
 import AdSlot from './AdSlot';
+import { useAuth } from '../lib/AuthContext';
 import { useLanguage } from '../lib/LanguageContext';
 import { getSiteSettings, getCategories } from '../lib/api';
 
@@ -21,6 +22,7 @@ function TikTokIcon({ className = 'h-5 w-5' }) {
 export default function Footer() {
   const [siteSettings, setSiteSettings] = useState(null);
   const [categories, setCategories] = useState([]);
+  const { user, isAdmin } = useAuth();
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -202,15 +204,17 @@ export default function Footer() {
             <span className="font-semibold text-white">{siteTitle}</span>. {t('footer_rights')}
           </p>
 
-          <div className="flex items-center gap-4">
-            <Link
-              to="/admin/login"
-              className="inline-flex items-center gap-1 font-medium text-[#3cd0a8] transition hover:underline"
-            >
-              <Shield className="h-3.5 w-3.5" />
-              {t('nav_admin_portal')}
-            </Link>
-          </div>
+          {user && isAdmin && (
+            <div className="flex items-center gap-4">
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1 font-medium text-[#3cd0a8] transition hover:underline"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                {t('nav_admin_portal')}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </footer>

@@ -18,8 +18,11 @@ export default function RequireAdmin({ children }) {
     );
   }
 
-  // Not logged in -> send to login page
+  // Not logged in -> clear any stored admin route and send to login page
   if (!user) {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('last_spa_route');
+    }
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 
@@ -40,10 +43,6 @@ export default function RequireAdmin({ children }) {
             You are signed in as <span className="font-semibold text-neutral-900 dark:text-white">{user.email}</span>, 
             but this account does not have administrator privileges.
           </p>
-
-          <div className="mt-4 rounded-xl bg-neutral-100 p-3 text-left font-mono text-[11px] text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-            UPDATE public.profiles SET is_admin = TRUE WHERE email = &apos;{user.email}&apos;;
-          </div>
 
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <button
