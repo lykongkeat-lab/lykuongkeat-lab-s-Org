@@ -13,6 +13,7 @@ import {
   Languages,
   FolderGit2
 } from 'lucide-react';
+import AuthorAvatar from './AuthorAvatar';
 import { useAuth } from '../lib/AuthContext';
 import { useLanguage } from '../lib/LanguageContext';
 import { useTheme } from '../lib/ThemeContext';
@@ -21,7 +22,7 @@ import { useSiteSettings } from '../lib/SiteSettingsContext';
 export default function Header() {
   useTheme();
 
-  const { settings: siteSettings } = useSiteSettings();
+  const { settings: siteSettings, loading: settingsLoading } = useSiteSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +56,8 @@ export default function Header() {
   ];
 
   const siteTitle = siteSettings?.site_title || 'Ly Kuongkeat';
+  const authorAvatar = siteSettings?.author_avatar || '';
+  const authorName = siteSettings?.author_name || siteTitle;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#16306b] bg-[#061946]/95 text-white shadow-md backdrop-blur-md transition-colors dark:border-neutral-800 dark:bg-neutral-950">
@@ -63,8 +66,28 @@ export default function Header() {
         {/* Brand / Logo */}
         <div className="flex items-center gap-3">
           <Link to="/" className="group flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2bb8d6] to-[#3cd0a8] font-mono text-sm font-bold text-[#061946] shadow-sm transition-transform group-hover:scale-105">
-              <Terminal className="h-5 w-5 stroke-[2.5]" />
+            <div className="relative h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#2bb8d6] to-[#3cd0a8] p-[2px] shadow-sm transition-transform group-hover:scale-105">
+              <AuthorAvatar
+                src={authorAvatar}
+                alt={authorName}
+                loading={settingsLoading}
+                priority
+                className="h-full w-full rounded-[10px]"
+                imgClassName="h-full w-full object-cover object-top"
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2bb8d6] to-[#3cd0a8] font-mono text-sm font-bold text-[#061946]">
+                    <Terminal className="h-5 w-5 stroke-[2.5]" />
+                  </div>
+                }
+              />
+              {authorAvatar && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1 -right-1 flex h-[17px] w-[17px] items-center justify-center rounded-[5px] bg-gradient-to-br from-[#2bb8d6] to-[#3cd0a8] text-[#061946] ring-2 ring-[#061946] dark:ring-neutral-950"
+                >
+                  <Terminal className="h-2.5 w-2.5 stroke-[3]" />
+                </span>
+              )}
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-extrabold tracking-tight text-white group-hover:text-[#3cd0a8] transition-colors sm:text-xl">

@@ -15,6 +15,7 @@ export default function AuthorAvatar({
   imgClassName = 'h-full w-full object-cover',
   priority = false,
   referrerPolicy = 'no-referrer',
+  fallback = null,
 }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const [loadedSrc, setLoadedSrc] = useState(null);
@@ -59,13 +60,17 @@ export default function AuthorAvatar({
 
   // While settings are still loading for the very first time (no cached URL yet),
   // show a neutral skeleton block instead of flashing a third-party placeholder photo.
-  if (loading) {
+  if (loading && !fallback) {
     return (
       <div
         aria-label={alt}
         className={`animate-pulse bg-slate-200 dark:bg-neutral-800 ${className}`}
       />
     );
+  }
+
+  if (fallback) {
+    return fallback;
   }
 
   // Fallback when no avatar URL is configured or the image failed to load.
