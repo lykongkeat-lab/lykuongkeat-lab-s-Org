@@ -45,6 +45,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let mounted = true;
+    let lastFetchedUserId = null;
+
+    const loadProfileOnce = async (userId, { force = false } = {}) => {
+      if (!force && lastFetchedUserId === userId) return;
+      lastFetchedUserId = userId;
+      await fetchProfile(userId);
+    };
 
     // Check active session on load
     const initializeAuth = async () => {
@@ -54,7 +61,7 @@ export function AuthProvider({ children }) {
 
         if (session?.user && mounted) {
           setUser(session.user);
-          await fetchProfile(session.user.id);
+          await loadProfileOnce(session.user.id);
         } else if (mounted) {
           setUser(null);
           setProfile(null);
@@ -75,8 +82,9 @@ export function AuthProvider({ children }) {
 
         if (session?.user) {
           setUser(session.user);
-          await fetchProfile(session.user.id);
+          await loadProfileOnce(session.user.id, { force: event === 'USER_UPDATED' });
         } else {
+          lastFetchedUserId = null;
           setUser(null);
           setProfile(null);
         }

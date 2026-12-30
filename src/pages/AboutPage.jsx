@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Github,
@@ -16,8 +16,9 @@ import {
   Sparkles
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import AuthorAvatar from '../components/AuthorAvatar';
 import { useLanguage } from '../lib/LanguageContext';
-import { getSiteSettings } from '../lib/api';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
 
 function TikTokIcon({ className = 'h-4 w-4' }) {
   return (
@@ -55,27 +56,15 @@ function getPillarIconComponent(iconName) {
 }
 
 export default function AboutPage() {
-  const [settings, setSettings] = useState(null);
+  const { settings, loading: settingsLoading } = useSiteSettings();
   const { t } = useLanguage();
-
-  useEffect(() => {
-    let mounted = true;
-    getSiteSettings('general').then((data) => {
-      if (mounted && data) setSettings(data);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const authorName = settings?.author_name || 'Ly Kuongkeat';
   const authorTitle = settings?.author_title || 'Software Engineer';
   const authorBio =
     settings?.author_bio ||
     'I write articles about web development, coding architectures, and real problems encountered in production software development.';
-  const authorAvatar =
-    settings?.author_avatar ||
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+  const authorAvatar = settings?.author_avatar || '';
 
   const aboutP1 = settings?.about_p1 || t('about_p1');
   const aboutP2 = settings?.about_p2 || t('about_p2');
@@ -118,14 +107,13 @@ export default function AboutPage() {
         {/* Intro Section */}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl ring-4 ring-[#2bb8d6] dark:ring-neutral-800">
-              <img
-                src={authorAvatar}
-                alt={authorName}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <AuthorAvatar
+              src={authorAvatar}
+              alt={authorName}
+              loading={settingsLoading}
+              priority
+              className="h-28 w-28 shrink-0 rounded-2xl ring-4 ring-[#2bb8d6] dark:ring-neutral-800"
+            />
             <div className="space-y-2 text-center sm:text-left">
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111318] dark:text-white">
                 {t('about_prefix')} <span className="text-[#0d47e1] dark:text-[#05dcef]">{authorName}</span>

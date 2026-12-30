@@ -25,19 +25,18 @@ export default function TagPage() {
 
     async function loadTagPosts() {
       try {
-        const tagData = await getTagBySlug(slug);
-        if (mounted && tagData) {
-          setTag(tagData);
-        }
-
-        const res = await getPosts({
-          tagSlug: slug,
-          page: pageParam,
-          limit,
-          status: 'published',
-        });
+        const [tagData, res] = await Promise.all([
+          getTagBySlug(slug),
+          getPosts({
+            tagSlug: slug,
+            page: pageParam,
+            limit,
+            status: 'published',
+          }),
+        ]);
 
         if (mounted) {
+          if (tagData) setTag(tagData);
           setPosts(res.data || []);
           setTotalPages(res.totalPages || 1);
           setTotalCount(res.count || 0);
@@ -118,6 +117,8 @@ export default function TagPage() {
                       <img
                         src={post.cover_url}
                         alt={post.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
                     </div>

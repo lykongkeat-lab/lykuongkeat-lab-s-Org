@@ -89,6 +89,8 @@ export default function AdSlot({ slot, className = '' }) {
                   src={ad.image_url}
                   alt={ad.name || 'Advertisement'}
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   style={{
                     maxWidth: ad.width ? `${ad.width}px` : '100%',
                     maxHeight: ad.height ? `${ad.height}px` : 'auto',

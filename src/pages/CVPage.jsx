@@ -12,12 +12,14 @@ import {
   Sparkles
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import AuthorAvatar from '../components/AuthorAvatar';
 import { useLanguage } from '../lib/LanguageContext';
-import { getCVData, getSiteSettings } from '../lib/api';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
+import { getCVData } from '../lib/api';
 
 export default function CVPage() {
   const [sections, setSections] = useState([]);
-  const [settings, setSettings] = useState(null);
+  const { settings, loading: settingsLoading } = useSiteSettings();
   const [loading, setLoading] = useState(true);
   const { t } = useLanguage();
 
@@ -25,14 +27,9 @@ export default function CVPage() {
     let mounted = true;
     async function loadData() {
       try {
-        const [cvRes, siteRes] = await Promise.all([
-          getCVData({ includeHidden: false }),
-          getSiteSettings('general'),
-        ]);
-
+        const cvRes = await getCVData({ includeHidden: false });
         if (mounted) {
           setSections(cvRes || []);
-          setSettings(siteRes || null);
         }
       } catch (err) {
         console.error('Error loading CV data:', err);
@@ -71,9 +68,7 @@ export default function CVPage() {
   const authorName = settings?.author_name || 'Ly Kuongkeat';
   const authorTitle = settings?.author_title || 'Software Engineer';
   const authorBio = settings?.author_bio || 'Specializing in full-stack web architectures, React, TypeScript, and cloud-native solutions.';
-  const authorAvatar =
-    settings?.author_avatar ||
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+  const authorAvatar = settings?.author_avatar || '';
 
   return (
     <Layout showSidebar={false} className="max-w-4xl mx-auto">
@@ -82,13 +77,13 @@ export default function CVPage() {
         <div className="rounded-3xl border border-[#e2e5ec] bg-[#ffffff] p-8 sm:p-10 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/40">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-              <div className="relative h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl ring-4 ring-[#2bb8d6] shadow-sm dark:ring-neutral-800">
-                <img
-                  src={authorAvatar}
-                  alt={authorName}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+              <AuthorAvatar
+                src={authorAvatar}
+                alt={authorName}
+                loading={settingsLoading}
+                priority
+                className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 rounded-2xl ring-4 ring-[#2bb8d6] shadow-sm dark:ring-neutral-800"
+              />
 
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#efe4c8] px-3.5 py-1 text-xs font-semibold text-[#6b4c1b] dark:bg-[#05dcef]/20 dark:text-[#05dcef]">

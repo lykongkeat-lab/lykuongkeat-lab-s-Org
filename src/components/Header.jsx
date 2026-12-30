@@ -10,17 +10,18 @@ import {
   User, 
   Mail, 
   Terminal,
-  Languages
+  Languages,
+  FolderGit2
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useLanguage } from '../lib/LanguageContext';
 import { useTheme } from '../lib/ThemeContext';
-import { getSiteSettings } from '../lib/api';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
 
 export default function Header() {
   useTheme();
 
-  const [siteSettings, setSiteSettings] = useState(null);
+  const { settings: siteSettings } = useSiteSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,19 +30,6 @@ export default function Header() {
   const { lang, toggleLang, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-
-  // Load site settings (title, tagline)
-  useEffect(() => {
-    let mounted = true;
-    getSiteSettings('general').then((data) => {
-      if (mounted && data) {
-        setSiteSettings(data);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -60,6 +48,7 @@ export default function Header() {
 
   const navLinks = [
     { label: t('nav_articles'), path: '/', icon: BookOpen },
+    { label: t('nav_projects'), path: '/projects', icon: FolderGit2 },
     { label: t('nav_cv'), path: '/cv', icon: FileText },
     { label: t('nav_about'), path: '/about', icon: User },
     { label: t('nav_contact'), path: '/contact', icon: Mail },

@@ -14,12 +14,13 @@ import {
   ArrowRight
 } from 'lucide-react';
 import AdSlot from './AdSlot';
+import AuthorAvatar from './AuthorAvatar';
 import { useLanguage } from '../lib/LanguageContext';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
 import { 
   getCategories, 
   getTags, 
   getPosts, 
-  getSiteSettings, 
   subscribeNewsletter 
 } from '../lib/api';
 
@@ -40,7 +41,7 @@ export default function Sidebar() {
   const [categories, setCategories] = useState([]);
   const [tags, setTags] = useState([]);
   const [recentPosts, setRecentPosts] = useState([]);
-  const [siteSettings, setSiteSettings] = useState(null);
+  const { settings: siteSettings, loading: settingsLoading } = useSiteSettings();
   const { t } = useLanguage();
 
   // Newsletter form state
@@ -52,18 +53,16 @@ export default function Sidebar() {
 
     async function loadSidebarData() {
       try {
-        const [cats, tagList, postsRes, settings] = await Promise.all([
+        const [cats, tagList, postsRes] = await Promise.all([
           getCategories(),
           getTags(),
           getPosts({ page: 1, limit: 4, status: 'published' }),
-          getSiteSettings('general'),
         ]);
 
         if (mounted) {
           setCategories(cats || []);
           setTags(tagList || []);
           setRecentPosts(postsRes?.data || []);
-          if (settings) setSiteSettings(settings);
         }
       } catch (err) {
         console.error('Sidebar data loading error:', err);
@@ -102,9 +101,7 @@ export default function Sidebar() {
   const authorBio =
     siteSettings?.author_bio ||
     'Writing about real-world web development, systems design, and engineering problem solving.';
-  const authorAvatar =
-    siteSettings?.author_avatar ||
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+  const authorAvatar = siteSettings?.author_avatar || '';
 
   const telegramUrl = siteSettings?.social_telegram || siteSettings?.social_linkedin;
   const facebookUrl = siteSettings?.social_facebook;
@@ -116,14 +113,12 @@ export default function Sidebar() {
       {/* 1. Author Profile Card */}
       <div className="rounded-2xl border border-[#e2e5ec] bg-[#ffffff] p-6 shadow-2xs transition-colors dark:border-neutral-800 dark:bg-neutral-900">
         <div className="flex flex-col items-center text-center">
-          <div className="relative mb-4 h-24 w-24 overflow-hidden rounded-full ring-4 ring-[#2bb8d6]/40 dark:ring-neutral-800">
-            <img
-              src={authorAvatar}
-              alt={authorName}
-              className="h-full w-full object-cover"
-              loading="lazy"
-            />
-          </div>
+          <AuthorAvatar
+            src={authorAvatar}
+            alt={authorName}
+            loading={settingsLoading}
+            className="mb-4 h-24 w-24 rounded-full ring-4 ring-[#2bb8d6]/40 dark:ring-neutral-800"
+          />
 
           <h3 className="text-lg font-bold text-[#111318] dark:text-white">
             {authorName}

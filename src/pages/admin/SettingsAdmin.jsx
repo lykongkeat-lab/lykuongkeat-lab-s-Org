@@ -8,14 +8,17 @@ import {
   getMediaList
 } from '../../lib/api';
 
+import { useSiteSettings } from '../../lib/SiteSettingsContext';
+
 export default function SettingsAdmin() {
+  const { applySettings } = useSiteSettings();
   const [settings, setSettings] = useState({
     site_title: 'Ly Kuongkeat',
     tagline: 'Software Engineer & Web Developer — writing about real-world code and engineering',
     author_name: 'Ly Kuongkeat',
     author_title: 'Senior Software Engineer',
     author_bio: 'Passionate about full-stack web engineering, resilient architectures, and sharing lessons learned from shipping production systems.',
-    author_avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    author_avatar: '',
     cv_pdf_url: '',
     social_github: 'https://github.com',
     social_telegram: 'https://t.me',
@@ -134,7 +137,8 @@ export default function SettingsAdmin() {
     setStatusMsg({ state: 'idle', message: '' });
 
     try {
-      await updateSiteSettings('general', settings);
+      const saved = await updateSiteSettings('general', settings);
+      applySettings(saved || settings);
       setStatusMsg({ state: 'success', message: 'Site settings updated successfully!' });
     } catch (err) {
       console.error('Failed to save settings:', err);

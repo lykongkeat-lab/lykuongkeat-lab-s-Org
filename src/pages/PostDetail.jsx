@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -14,12 +14,15 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AdSlot from '../components/AdSlot';
+import AuthorAvatar from '../components/AuthorAvatar';
 import { useLanguage } from '../lib/LanguageContext';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
 import { getPostBySlug, getPostComments, createComment } from '../lib/api';
 
 export default function PostDetail() {
   const { slug } = useParams();
   const { t } = useLanguage();
+  const { settings: siteSettings, loading: settingsLoading } = useSiteSettings();
 
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
@@ -92,8 +95,8 @@ export default function PostDetail() {
     }
   };
 
-  // Convert and sanitize content safely
-  const renderContent = () => {
+  // Convert and sanitize content safely (memoized so typing comments doesn't re-parse)
+  const sanitizedContent = useMemo(() => {
     if (!post?.content) return '';
     try {
       const rawHtml =
@@ -107,9 +110,9 @@ export default function PostDetail() {
       });
     } catch (err) {
       console.error('Content formatting error:', err);
-      return post.content;
+      return '';
     }
-  };
+  }, [post?.content, post?.content_format]);
 
   if (loading) {
     return (
@@ -211,19 +214,15 @@ export default function PostDetail() {
 
           {/* Author Details */}
           <div className="flex items-center gap-3 border-b border-[#e2e5ec] py-4 dark:border-neutral-800">
-            <div className="h-10 w-10 overflow-hidden rounded-full ring-2 ring-[#2bb8d6] dark:ring-neutral-700">
-              <img
-                src={
-                  post.profiles?.avatar_url ||
-                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
-                }
-                alt={post.profiles?.full_name || 'Author'}
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <AuthorAvatar
+              src={post.profiles?.avatar_url || siteSettings?.author_avatar || ''}
+              alt={post.profiles?.full_name || siteSettings?.author_name || 'Ly Kuongkeat'}
+              loading={settingsLoading && !post.profiles?.avatar_url}
+              className="h-10 w-10 shrink-0 rounded-full ring-2 ring-[#2bb8d6] dark:ring-neutral-700"
+            />
             <div>
               <p className="text-sm font-bold text-[#111318] dark:text-white">
-                {post.profiles?.full_name || 'Ly Kuongkeat'}
+                {post.profiles?.full_name || siteSettings?.author_name || 'Ly Kuongkeat'}
               </p>
               <p className="text-xs font-medium text-[#0d47e1] dark:text-neutral-400">
                 {t('author_role')}
@@ -238,6 +237,8 @@ export default function PostDetail() {
             <img
               src={post.cover_url}
               alt={post.title}
+              decoding="async"
+              fetchPriority="high"
               className="w-full object-cover max-h-[480px]"
             />
           </div>
@@ -253,7 +254,7 @@ export default function PostDetail() {
             prose-a:text-[#0d47e1] hover:prose-a:text-[#1d63ed] dark:prose-a:text-[#05dcef]
             prose-code:text-[#0d47e1] dark:prose-code:text-[#05dcef] prose-code:before:content-none prose-code:after:content-none
             prose-pre:bg-[#061946] prose-pre:border prose-pre:border-[#1a3880] dark:prose-pre:bg-neutral-900"
-          dangerouslySetInnerHTML={{ __html: renderContent() }}
+          dangerouslySetInnerHTML={{ __html: sanitizedContent }}
         />
 
         {/* Advertisement Slot: below_post */}

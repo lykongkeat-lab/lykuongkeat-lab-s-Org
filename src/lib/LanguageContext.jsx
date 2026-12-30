@@ -4,6 +4,7 @@ const translations = {
   en: {
     // Navigation
     nav_articles: 'Articles',
+    nav_projects: 'Projects',
     nav_cv: 'CV',
     nav_about: 'About',
     nav_contact: 'Contact',
@@ -115,8 +116,32 @@ const translations = {
     contact_send: 'Send Message',
     contact_sending: 'Sending...',
 
+    // Projects & Experience Page
+    projects_badge: 'Portfolio & Experience',
+    projects_title_1: 'Selected projects,',
+    projects_title_2: 'and engineering experience',
+    projects_subtitle: 'Real-world systems, web applications, open-source tools, and production roles I have built and worked on.',
+    projects_filter_all: 'All',
+    projects_filter_projects: 'Projects',
+    projects_filter_experience: 'Experience',
+    projects_section_title: 'Projects',
+    projects_experience_title: 'Experience',
+    projects_live_demo: 'Live Demo',
+    projects_source_code: 'Source Code',
+    projects_highlights: 'Key Highlights',
+    projects_empty_title: 'No projects added yet',
+    projects_empty_desc: 'Projects and case studies will appear here as soon as they are published.',
+    projects_exp_empty_title: 'No experience entries yet',
+    projects_exp_empty_desc: 'Work history from your CV or custom experience entries will appear here.',
+    projects_manage_link: 'Manage Projects in Admin',
+    projects_cta_title: 'Want to collaborate or see my full resume?',
+    projects_cta_desc: 'Explore my complete CV or send a message directly to discuss a project.',
+    projects_view_cv: 'View Full CV',
+    projects_source_cv_note: 'Synced from CV',
+
     // Footer
     footer_navigation: 'Navigation',
+    footer_projects: 'Projects & Experience',
     footer_cv: 'Curriculum Vitae (CV)',
     footer_about: 'About Me',
     footer_contact: 'Contact Form',
@@ -126,6 +151,7 @@ const translations = {
   km: {
     // Navigation
     nav_articles: 'អត្ថបទ',
+    nav_projects: 'គម្រោង',
     nav_cv: 'ប្រវត្តិរូប (CV)',
     nav_about: 'អំពីខ្ញុំ',
     nav_contact: 'ទំនាក់ទំនង',
@@ -237,8 +263,32 @@ const translations = {
     contact_send: 'ផ្ញើសារ',
     contact_sending: 'កំពុងផ្ញើ...',
 
+    // Projects & Experience Page
+    projects_badge: 'ស្នាដៃ និងបទពិសោធន៍',
+    projects_title_1: 'គម្រោងសំខាន់ៗ',
+    projects_title_2: 'និងបទពិសោធន៍វិស្វកម្ម',
+    projects_subtitle: 'ប្រព័ន្ធពិត កម្មវិធីគេហទំព័រ គម្រោង Open-Source និងតួនាទីការងារដែលខ្ញុំបានបង្កើត និងចូលរួម។',
+    projects_filter_all: 'ទាំងអស់',
+    projects_filter_projects: 'គម្រោង',
+    projects_filter_experience: 'បទពិសោធន៍',
+    projects_section_title: 'គម្រោង (Projects)',
+    projects_experience_title: 'បទពិសោធន៍ការងារ (Experience)',
+    projects_live_demo: 'មើលផ្ទាល់',
+    projects_source_code: 'កូដប្រភព',
+    projects_highlights: 'ចំណុចលេចធ្លោ',
+    projects_empty_title: 'មិនទាន់មានគម្រោងត្រូវបានបន្ថែមនៅឡើយទេ',
+    projects_empty_desc: 'គម្រោង និងស្នាដៃការងារនឹងបង្ហាញនៅទីនេះនៅពេលត្រូវបានផ្សព្វផ្សាយ។',
+    projects_exp_empty_title: 'មិនទាន់មានបទពិសោធន៍ការងារនៅឡើយទេ',
+    projects_exp_empty_desc: 'ប្រវត្តិការងារពី CV ឬបទពិសោធន៍ផ្ទាល់នឹងបង្ហាញនៅទីនេះ។',
+    projects_manage_link: 'គ្រប់គ្រងគម្រោងក្នុង Admin',
+    projects_cta_title: 'ចង់សហការ ឬមើលប្រវត្តិរូបពេញលេញ?',
+    projects_cta_desc: 'មើលប្រវត្តិរូប (CV) ពេញលេញ ឬផ្ញើសារមកខ្ញុំដើម្បីពិភាក្សាអំពីគម្រោង។',
+    projects_view_cv: 'មើល CV ពេញលេញ',
+    projects_source_cv_note: 'ភ្ជាប់ពី CV',
+
     // Footer
     footer_navigation: 'ម៉ឺនុយរុករក',
+    footer_projects: 'គម្រោង និងបទពិសោធន៍',
     footer_cv: 'ប្រវត្តិរូបសង្ខេប (CV)',
     footer_about: 'អំពីខ្ញុំ',
     footer_contact: 'ទម្រង់ទំនាក់ទំនង',

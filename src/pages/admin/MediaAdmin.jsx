@@ -9,6 +9,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import { useSiteSettings } from '../../lib/SiteSettingsContext';
 import { 
   getMediaList, 
   deleteMediaRecord, 
@@ -18,6 +19,7 @@ import {
 } from '../../lib/api';
 
 export default function MediaAdmin() {
+  const { applySettings } = useSiteSettings();
   const [mediaList, setMediaList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -75,10 +77,12 @@ export default function MediaAdmin() {
     setStatusMsg({ state: 'loading', message: 'Updating Author Avatar...' });
     try {
       const currentSettings = (await getSiteSettings('general')) || {};
-      await updateSiteSettings('general', {
+      const updated = {
         ...currentSettings,
         author_avatar: media.public_url,
-      });
+      };
+      const saved = await updateSiteSettings('general', updated);
+      applySettings(saved || updated);
       setStatusMsg({
         state: 'success',
         message: `"${media.file_name}" is now set as your Author Avatar!`,

@@ -16,7 +16,8 @@ import {
   Globe, 
   Menu, 
   X, 
-  Languages
+  Languages,
+  FolderGit2
 } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -48,6 +49,7 @@ export default function AdminLayout({ children, title, subtitle }) {
     { label: 'Comments', path: '/admin/comments', icon: MessageSquare },
     { label: 'Advertisements', path: '/admin/ads', icon: Megaphone },
     { label: 'Media Library', path: '/admin/media', icon: Image },
+    { label: 'Projects Editor', path: '/admin/projects', icon: FolderGit2 },
     { label: 'CV Editor', path: '/admin/cv', icon: UserCheck },
     { label: 'About Editor', path: '/admin/about', icon: UserCheck },
     { label: 'Messages', path: '/admin/messages', icon: Mail },

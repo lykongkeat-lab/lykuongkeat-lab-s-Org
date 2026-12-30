@@ -109,6 +109,8 @@ export default function Home() {
                   <img
                     src={featuredPost.cover_url}
                     alt={featuredPost.title}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-56 w-full object-cover transition-transform duration-300 hover:scale-105"
                   />
                 </div>
@@ -228,6 +230,7 @@ export default function Home() {
                           alt={post.title}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           loading="lazy"
+                          decoding="async"
                         />
                       </div>
                     )}

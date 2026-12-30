@@ -25,19 +25,18 @@ export default function CategoryPage() {
 
     async function loadCategoryPosts() {
       try {
-        const catData = await getCategoryBySlug(slug);
-        if (mounted && catData) {
-          setCategory(catData);
-        }
-
-        const res = await getPosts({
-          categorySlug: slug,
-          page: pageParam,
-          limit,
-          status: 'published',
-        });
+        const [catData, res] = await Promise.all([
+          getCategoryBySlug(slug),
+          getPosts({
+            categorySlug: slug,
+            page: pageParam,
+            limit,
+            status: 'published',
+          }),
+        ]);
 
         if (mounted) {
+          if (catData) setCategory(catData);
           setPosts(res.data || []);
           setTotalPages(res.totalPages || 1);
           setTotalCount(res.count || 0);
@@ -123,6 +122,8 @@ export default function CategoryPage() {
                       <img
                         src={post.cover_url}
                         alt={post.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
                     </div>

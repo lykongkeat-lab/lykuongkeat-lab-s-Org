@@ -21,6 +21,7 @@ import {
   User
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import { useSiteSettings } from '../../lib/SiteSettingsContext';
 import {
   getSiteSettings,
   updateSiteSettings,
@@ -63,7 +64,7 @@ const DEFAULT_PILLARS = [
 const DEFAULT_ABOUT_FIELDS = {
   author_name: 'Ly Kuongkeat',
   author_title: 'Senior Software Engineer',
-  author_avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+  author_avatar: '',
   author_bio:
     'Passionate about full-stack web engineering, resilient architectures, and sharing lessons learned from shipping production systems.',
   about_p1:
@@ -82,6 +83,7 @@ function renderPillarIcon(iconName) {
 }
 
 export default function AboutAdmin() {
+  const { applySettings } = useSiteSettings();
   const [settings, setSettings] = useState(DEFAULT_ABOUT_FIELDS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -254,7 +256,8 @@ export default function AboutAdmin() {
         pillar_3_title: pillars[2]?.title || '',
         pillar_3_desc: pillars[2]?.description || '',
       };
-      await updateSiteSettings('general', merged);
+      const saved = await updateSiteSettings('general', merged);
+      applySettings(saved || merged);
       setStatusMsg({
         state: 'success',
         message: 'About page content saved and published successfully!',

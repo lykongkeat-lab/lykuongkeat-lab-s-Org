@@ -2,6 +2,88 @@ import { supabase } from './supabase';
 
 /**
  * ============================================================================
+ * LIGHTWEIGHT IN-MEMORY TTL CACHE & IN-FLIGHT DEDUPLICATION
+ * ============================================================================
+ */
+const GENERAL_SETTINGS_STORAGE_KEY = 'site_settings_general_v1';
+const LEGACY_PLACEHOLDER_AVATAR = 'photo-1534528741775-53994a69daeb';
+
+const responseCache = new Map();
+const inflightRequests = new Map();
+
+function sanitizeAvatarValue(value) {
+  if (!value || typeof value !== 'object') return value;
+  const copy = { ...value };
+  if (
+    typeof copy.author_avatar === 'string' &&
+    copy.author_avatar.includes(LEGACY_PLACEHOLDER_AVATAR)
+  ) {
+    copy.author_avatar = '';
+  }
+  return copy;
+}
+
+export function readCachedGeneralSettings() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(GENERAL_SETTINGS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? sanitizeAvatarValue(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedGeneralSettings(settings) {
+  if (typeof window === 'undefined' || !settings || typeof settings !== 'object') return;
+  try {
+    window.localStorage.setItem(
+      GENERAL_SETTINGS_STORAGE_KEY,
+      JSON.stringify(sanitizeAvatarValue(settings))
+    );
+  } catch {
+    // Ignore storage quota errors (e.g., very large inline data URLs)
+  }
+}
+
+function invalidateCache(prefix) {
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) {
+      responseCache.delete(key);
+    }
+  }
+}
+
+async function cachedRequest(cacheKey, ttlMs, fetcher, { force = false } = {}) {
+  const now = Date.now();
+  if (!force) {
+    const entry = responseCache.get(cacheKey);
+    if (entry && entry.expiresAt > now) {
+      return entry.value;
+    }
+    const existing = inflightRequests.get(cacheKey);
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const promise = (async () => {
+    try {
+      const value = await fetcher();
+      responseCache.set(cacheKey, { value, expiresAt: Date.now() + ttlMs });
+      return value;
+    } finally {
+      inflightRequests.delete(cacheKey);
+    }
+  })();
+
+  inflightRequests.set(cacheKey, promise);
+  return promise;
+}
+
+/**
+ * ============================================================================
  * POSTS API
  * ============================================================================
  */
@@ -15,6 +97,10 @@ export async function getPosts({
   status = 'published',
   isAdmin = false,
 } = {}) {
+  const canCache = !isAdmin && status === 'published' && (!search || !search.trim());
+  const cacheKey = `posts:${page}:${limit}:${categorySlug || ''}:${tagSlug || ''}:${status}`;
+
+  const fetchPosts = async () => {
   try {
     let query = supabase
       .from('posts')
@@ -123,6 +209,12 @@ export async function getPosts({
     console.error('getPosts error:', err);
     return { data: [], count: 0, totalPages: 0, error: err.message };
   }
+  };
+
+  if (canCache) {
+    return cachedRequest(cacheKey, 60_000, fetchPosts);
+  }
+  return fetchPosts();
 }
 
 export async function getPostBySlug(slug, { includeDraft = false } = {}) {
@@ -238,6 +330,7 @@ export async function createPost(postData, tagIds = []) {
       if (tagError) console.error('Error inserting post tags:', tagError);
     }
 
+    invalidateCache('posts:');
     return post;
   } catch (err) {
     console.error('createPost error:', err);
@@ -272,6 +365,7 @@ export async function updatePost(id, postData, tagIds = null) {
       }
     }
 
+    invalidateCache('posts:');
     return post;
   } catch (err) {
     console.error('updatePost error:', err);
@@ -283,6 +377,7 @@ export async function deletePost(id) {
   try {
     const { error } = await supabase.from('posts').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('posts:');
     return true;
   } catch (err) {
     console.error('deletePost error:', err);
@@ -310,34 +405,38 @@ export async function incrementPostViews(postId) {
  */
 
 export async function getCategories() {
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, slug, description, created_at')
-      .order('name', { ascending: true });
+  return cachedRequest('categories:all', 300_000, async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('id, name, slug, description, created_at')
+        .order('name', { ascending: true });
 
-    if (error) throw error;
-    return data || [];
-  } catch (err) {
-    console.error('getCategories error:', err);
-    return [];
-  }
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('getCategories error:', err);
+      return [];
+    }
+  });
 }
 
 export async function getCategoryBySlug(slug) {
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('slug', slug)
-      .maybeSingle();
+  return cachedRequest(`categories:slug:${slug}`, 300_000, async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('slug', slug)
+        .maybeSingle();
 
-    if (error) throw error;
-    return data;
-  } catch (err) {
-    console.error('getCategoryBySlug error:', err);
-    return null;
-  }
+      if (error) throw error;
+      return data;
+    } catch (err) {
+      console.error('getCategoryBySlug error:', err);
+      return null;
+    }
+  });
 }
 
 export async function createCategory({ name, slug, description = '' }) {
@@ -349,6 +448,7 @@ export async function createCategory({ name, slug, description = '' }) {
       .single();
 
     if (error) throw error;
+    invalidateCache('categories:');
     return data;
   } catch (err) {
     console.error('createCategory error:', err);
@@ -366,6 +466,8 @@ export async function updateCategory(id, { name, slug, description = '' }) {
       .single();
 
     if (error) throw error;
+    invalidateCache('categories:');
+    invalidateCache('posts:');
     return data;
   } catch (err) {
     console.error('updateCategory error:', err);
@@ -377,6 +479,8 @@ export async function deleteCategory(id) {
   try {
     const { error } = await supabase.from('categories').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('categories:');
+    invalidateCache('posts:');
     return true;
   } catch (err) {
     console.error('deleteCategory error:', err);
@@ -391,18 +495,20 @@ export async function deleteCategory(id) {
  */
 
 export async function getTags() {
-  try {
-    const { data, error } = await supabase
-      .from('tags')
-      .select('id, name, slug')
-      .order('name', { ascending: true });
+  return cachedRequest('tags:all', 300_000, async () => {
+    try {
+      const { data, error } = await supabase
+        .from('tags')
+        .select('id, name, slug')
+        .order('name', { ascending: true });
 
-    if (error) throw error;
-    return data || [];
-  } catch (err) {
-    console.error('getTags error:', err);
-    return [];
-  }
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('getTags error:', err);
+      return [];
+    }
+  });
 }
 
 export async function getTagBySlug(slug) {
@@ -579,32 +685,31 @@ export async function deleteComment(id) {
  */
 
 export async function getActiveAdsBySlot(slot) {
-  try {
-    const now = new Date().toISOString();
-    let query = supabase
-      .from('ads')
-      .select(
-        'id, name, slot, ad_type, image_url, link_url, script_code, width, height, position, is_active, starts_at, ends_at'
-      )
-      .eq('slot', slot)
-      .eq('is_active', true)
-      .order('position', { ascending: true });
+  return cachedRequest(`ads:slot:${slot}`, 120_000, async () => {
+    try {
+      const now = new Date().toISOString();
+      const { data, error } = await supabase
+        .from('ads')
+        .select(
+          'id, name, slot, ad_type, image_url, link_url, script_code, width, height, position, is_active, starts_at, ends_at'
+        )
+        .eq('slot', slot)
+        .eq('is_active', true)
+        .order('position', { ascending: true });
 
-    const { data, error } = await query;
-    if (error) throw error;
+      if (error) throw error;
 
-    // Filter date ranges client-side as well for extra precision
-    const filtered = (data || []).filter((ad) => {
-      if (ad.starts_at && new Date(ad.starts_at) > new Date(now)) return false;
-      if (ad.ends_at && new Date(ad.ends_at) < new Date(now)) return false;
-      return true;
-    });
-
-    return filtered;
-  } catch (err) {
-    console.error('getActiveAdsBySlot error:', err);
-    return [];
-  }
+      // Filter date ranges client-side as well for extra precision
+      return (data || []).filter((ad) => {
+        if (ad.starts_at && new Date(ad.starts_at) > new Date(now)) return false;
+        if (ad.ends_at && new Date(ad.ends_at) < new Date(now)) return false;
+        return true;
+      });
+    } catch (err) {
+      console.error('getActiveAdsBySlot error:', err);
+      return [];
+    }
+  });
 }
 
 export async function getAllAds() {
@@ -626,6 +731,7 @@ export async function createAd(adData) {
   try {
     const { data, error } = await supabase.from('ads').insert([adData]).select().single();
     if (error) throw error;
+    invalidateCache('ads:');
     return data;
   } catch (err) {
     console.error('createAd error:', err);
@@ -643,6 +749,7 @@ export async function updateAd(id, adData) {
       .single();
 
     if (error) throw error;
+    invalidateCache('ads:');
     return data;
   } catch (err) {
     console.error('updateAd error:', err);
@@ -654,6 +761,7 @@ export async function deleteAd(id) {
   try {
     const { error } = await supabase.from('ads').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('ads:');
     return true;
   } catch (err) {
     console.error('deleteAd error:', err);
@@ -858,46 +966,53 @@ export async function uploadMediaFile(file, altText = '') {
  */
 
 export async function getCVData({ includeHidden = false } = {}) {
-  try {
-    let query = supabase
-      .from('cv_sections')
-      .select(
-        `
-        id,
-        key,
-        title,
-        icon,
-        position,
-        is_visible,
-        cv_items (
+  const fetchCV = async () => {
+    try {
+      let query = supabase
+        .from('cv_sections')
+        .select(
+          `
           id,
-          section_id,
-          label,
-          value,
-          subtitle,
-          url,
-          position
+          key,
+          title,
+          icon,
+          position,
+          is_visible,
+          cv_items (
+            id,
+            section_id,
+            label,
+            value,
+            subtitle,
+            url,
+            position
+          )
+        `
         )
-      `
-      )
-      .order('position', { ascending: true });
+        .order('position', { ascending: true });
 
-    if (!includeHidden) {
-      query = query.eq('is_visible', true);
+      if (!includeHidden) {
+        query = query.eq('is_visible', true);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      // Order items within each section
+      return (data || []).map((sec) => ({
+        ...sec,
+        items: (sec.cv_items || []).sort((a, b) => (a.position || 0) - (b.position || 0)),
+      }));
+    } catch (err) {
+      console.error('getCVData error:', err);
+      return [];
     }
+  };
 
-    const { data, error } = await query;
-    if (error) throw error;
-
-    // Order items within each section
-    return (data || []).map((sec) => ({
-      ...sec,
-      items: (sec.cv_items || []).sort((a, b) => (a.position || 0) - (b.position || 0)),
-    }));
-  } catch (err) {
-    console.error('getCVData error:', err);
-    return [];
+  if (!includeHidden) {
+    return cachedRequest('cv:public', 300_000, fetchCV);
   }
+  return fetchCV();
 }
 
 export async function createCVSection(sectionData) {
@@ -909,6 +1024,7 @@ export async function createCVSection(sectionData) {
       .single();
 
     if (error) throw error;
+    invalidateCache('cv:');
     return data;
   } catch (err) {
     console.error('createCVSection error:', err);
@@ -926,6 +1042,7 @@ export async function updateCVSection(id, sectionData) {
       .single();
 
     if (error) throw error;
+    invalidateCache('cv:');
     return data;
   } catch (err) {
     console.error('updateCVSection error:', err);
@@ -937,6 +1054,7 @@ export async function deleteCVSection(id) {
   try {
     const { error } = await supabase.from('cv_sections').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('cv:');
     return true;
   } catch (err) {
     console.error('deleteCVSection error:', err);
@@ -953,6 +1071,7 @@ export async function createCVItem(itemData) {
       .single();
 
     if (error) throw error;
+    invalidateCache('cv:');
     return data;
   } catch (err) {
     console.error('createCVItem error:', err);
@@ -970,6 +1089,7 @@ export async function updateCVItem(id, itemData) {
       .single();
 
     if (error) throw error;
+    invalidateCache('cv:');
     return data;
   } catch (err) {
     console.error('updateCVItem error:', err);
@@ -981,6 +1101,7 @@ export async function deleteCVItem(id) {
   try {
     const { error } = await supabase.from('cv_items').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('cv:');
     return true;
   } catch (err) {
     console.error('deleteCVItem error:', err);
@@ -994,56 +1115,67 @@ export async function deleteCVItem(id) {
  * ============================================================================
  */
 
-export async function getSiteSettings(key = 'general') {
-  try {
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('key, value, updated_at')
-      .eq('key', key)
-      .maybeSingle();
+export async function getSiteSettings(key = 'general', { force = false } = {}) {
+  return cachedRequest(
+    `settings:${key}`,
+    300_000,
+    async () => {
+      try {
+        const { data, error } = await supabase
+          .from('site_settings')
+          .select('key, value, updated_at')
+          .eq('key', key)
+          .maybeSingle();
 
-    if (error) throw error;
-    const settingsValue = data?.value ? { ...data.value } : null;
+        if (error) throw error;
+        const settingsValue = data?.value ? sanitizeAvatarValue(data.value) : null;
 
-    if (
-      key === 'general' &&
-      settingsValue &&
-      (!settingsValue.author_avatar ||
-        settingsValue.author_avatar.includes('photo-1534528741775-53994a69daeb'))
-    ) {
-      const { data: latestMedia } = await supabase
-        .from('media')
-        .select('public_url, mime_type')
-        .ilike('mime_type', 'image/%')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        if (key === 'general' && settingsValue && !settingsValue.author_avatar) {
+          const { data: latestMedia } = await supabase
+            .from('media')
+            .select('public_url, mime_type')
+            .ilike('mime_type', 'image/%')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
-      if (latestMedia?.public_url) {
-        settingsValue.author_avatar = latestMedia.public_url;
+          if (latestMedia?.public_url) {
+            settingsValue.author_avatar = latestMedia.public_url;
+          }
+        }
+
+        if (key === 'general' && settingsValue) {
+          writeCachedGeneralSettings(settingsValue);
+        }
+
+        return settingsValue;
+      } catch (err) {
+        console.error('getSiteSettings error:', err);
+        return key === 'general' ? readCachedGeneralSettings() : null;
       }
-    }
-
-    return settingsValue;
-  } catch (err) {
-    console.error('getSiteSettings error:', err);
-    return null;
-  }
+    },
+    { force }
+  );
 }
 
 export async function updateSiteSettings(key, value) {
   try {
+    const cleanValue = key === 'general' ? sanitizeAvatarValue(value) : value;
     const { data, error } = await supabase
       .from('site_settings')
       .upsert({
         key,
-        value,
+        value: cleanValue,
         updated_at: new Date().toISOString(),
       })
       .select()
       .single();
 
     if (error) throw error;
+    invalidateCache(`settings:${key}`);
+    if (key === 'general' && data?.value) {
+      writeCachedGeneralSettings(data.value);
+    }
     return data?.value;
   } catch (err) {
     console.error('updateSiteSettings error:', err);

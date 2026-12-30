@@ -4,7 +4,8 @@ import { Terminal, Github, Send, Facebook, Twitter, Mail, Shield } from 'lucide-
 import AdSlot from './AdSlot';
 import { useAuth } from '../lib/AuthContext';
 import { useLanguage } from '../lib/LanguageContext';
-import { getSiteSettings, getCategories } from '../lib/api';
+import { useSiteSettings } from '../lib/SiteSettingsContext';
+import { getCategories } from '../lib/api';
 
 function TikTokIcon({ className = 'h-5 w-5' }) {
   return (
@@ -20,21 +21,18 @@ function TikTokIcon({ className = 'h-5 w-5' }) {
 }
 
 export default function Footer() {
-  const [siteSettings, setSiteSettings] = useState(null);
+  const { settings: siteSettings } = useSiteSettings();
   const [categories, setCategories] = useState([]);
   const { user, isAdmin } = useAuth();
   const { t } = useLanguage();
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([getSiteSettings('general'), getCategories()]).then(
-      ([settings, cats]) => {
-        if (mounted) {
-          if (settings) setSiteSettings(settings);
-          if (cats) setCategories((cats || []).slice(0, 5));
-        }
+    getCategories().then((cats) => {
+      if (mounted && cats) {
+        setCategories(cats.slice(0, 5));
       }
-    );
+    });
     return () => {
       mounted = false;
     };
@@ -154,6 +152,11 @@ export default function Footer() {
               <li>
                 <Link to="/" className="transition hover:text-[#3cd0a8]">
                   {t('nav_articles')}
+                </Link>
+              </li>
+              <li>
+                <Link to="/projects" className="transition hover:text-[#3cd0a8]">
+                  {t('footer_projects')}
                 </Link>
               </li>
               <li>
